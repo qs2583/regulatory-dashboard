@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>监管信息集合看板 · 证监会系统 & 政策发布</title>
+<style>
+:root {
+  --bg: #f0f2f5;
+  --card: #ffffff;
+  --primary: #1a365d;
+  --primary-light: #2d4a7a;
+  --accent-red: #c41e3a;
+  --accent-orange: #d97706;
+  --accent-green: #059669;
+  --accent-blue: #2563eb;
+  --accent-purple: #7c3aed;
+  --accent-teal: #0d9488;
+  --accent-indigo: #4f46e5;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+  --hover: #f9fafb;
+  --shadow: 0 1px 3px rgba(0,0,0,.07), 0 1px 2px rgba(0,0,0,.04);
+  --radius: 10px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:#1f2937; line-height:1.6; }
+
+/* ── Header ── */
+.header {
+  background:linear-gradient(135deg,#0f2240 0%,#1a365d 50%,#2d4a7a 100%);
+  color:#fff; padding:20px 40px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.header-title { font-size:20px; font-weight:800; letter-spacing:.5px; }
+.header-sub { font-size:13px; color:rgba(255,255,255,.6); margin-top:3px; }
+.header-meta { display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
+.update-badge {
+  background:rgba(255,255,255,.12); padding:4px 12px; border-radius:20px;
+  font-size:12px; display:inline-flex; align-items:center; gap:5px;
+}
+.update-time { font-size:12px; color:rgba(255,255,255,.5); }
+
+/* ── Main Tabs ── */
+.main-tabs {
+  background:#fff; border-bottom:2px solid var(--border);
+  padding:0 40px; display:flex; gap:0;
+  position:sticky; top:0; z-index:50; box-shadow:0 2px 8px rgba(0,0,0,.06);
+}
+.tab-btn {
+  padding:14px 28px; border:none; background:none; cursor:pointer;
+  font-size:15px; font-weight:600; color:var(--muted);
+  border-bottom:3px solid transparent; margin-bottom:-2px;
+  transition:all .2s; display:flex; align-items:center; gap:8px;
+}
+.tab-btn:hover { color:var(--primary); }
+.tab-btn.active { color:var(--primary); border-bottom-color:var(--primary); }
+.tab-count {
+  background:var(--bg); color:var(--muted); padding:2px 8px;
+  border-radius:10px; font-size:12px; font-weight:500;
+}
+.tab-btn.active .tab-count { background:#e0e7f5; color:var(--primary); }
+
+/* ── Container ── */
+.container { max-width:1280px; margin:0 auto; padding:24px 20px 40px; }
+.tab-content { display:none; }
+.tab-content.active { display:block; }
+
+/* ── Stats ── */
+.stats { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:18px; }
+.stat-card {
+  background:var(--card); border-radius:var(--radius); padding:18px 20px;
+  box-shadow:var(--shadow); display:flex; align-items:center; gap:14px;
+}
+.stat-icon {
+  width:44px; height:44px; border-radius:10px;
+  display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0;
+}
+.si-blue   { background:#eff6ff; }
+.si-red    { background:#fef2f2; }
+.si-orange { background:#fffbeb; }
+.si-green  { background:#ecfdf5; }
+.si-purple { background:#f5f3ff; }
+.si-teal   { background:#f0fdfa; }
+.stat-value { font-size:26px; font-weight:800; color:var(--primary); line-height:1; }
+.stat-label { font-size:12px; color:var(--muted); margin-top:4px; }
+
+/* ── Source Pills (政策发布) ── */
+.source-pills { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+.pill {
+  padding:7px 16px; border-radius:20px; border:1.5px solid var(--border);
+  background:#fff; font-size:13px; cursor:pointer; font-weight:500;
+  color:var(--muted); transition:all .15s;
+}
+.pill:hover { border-color:var(--primary); color:var(--primary); }
+.pill.active { background:var(--primary); border-color:var(--primary); color:#fff; }
+.pill.src-国务院.active   { background:#c41e3a; border-color:#c41e3a; }
+.pill.src-证监会.active   { background:#1a365d; border-color:#1a365d; }
+.pill.src-央行.active     { background:#059669; border-color:#059669; }
+.pill.src-工信部.active   { background:#0d9488; border-color:#0d9488; }
+.pill.src-商务部.active   { background:#7c3aed; border-color:#7c3aed; }
+.pill.src-发改委.active   { background:#4f46e5; border-color:#4f46e5; }
+
+/* ── Toolbar ── */
+.toolbar {
+  background:var(--card); border-radius:var(--radius); padding:14px 16px;
+  box-shadow:var(--shadow); margin-bottom:14px;
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+}
+.search-box { flex:1; min-width:220px; position:relative; }
+.search-box input {
+  width:100%; padding:9px 12px 9px 34px; border:1px solid var(--border);
+  border-radius:8px; font-size:13px; outline:none; transition:border .2s;
+}
+.search-box input:focus { border-color:var(--primary); }
+.search-box .si { position:absolute; left:11px; top:50%; transform:translateY(-50%); font-size:15px; color:var(--muted); }
+.toolbar select {
+  padding:9px 12px; border:1px solid var(--border); border-radius:8px;
+  font-size:13px; background:#fff; outline:none; cursor:pointer; color:#374151;
+}
+.toolbar select:focus { border-color:var(--primary); }
+.result-count { font-size:12px; color:var(--muted); white-space:nowrap; }
+
+/* ── Table ── */
+.table-wrap { background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; }
+table { width:100%; border-collapse:collapse; }
+th {
+  background:#f8fafc; text-align:left; padding:12px 16px;
+  font-size:12px; font-weight:600; color:var(--muted);
+  border-bottom:1px solid var(--border); white-space:nowrap;
+}
+td { padding:12px 16px; font-size:13px; border-bottom:1px solid var(--border); vertical-align:top; }
+tr:last-child td { border-bottom:none; }
+tbody tr { cursor:pointer; transition:background .12s; }
+tbody tr:hover { background:var(--hover); }
+.title-col { max-width:380px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500; color:#111827; }
+.subject-col { max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); font-size:12px; }
+.org-col { font-size:12px; color:#374151; white-space:nowrap; }
+.date-col { font-size:12px; color:var(--muted); white-space:nowrap; }
+.empty-state { text-align:center; padding:56px 20px; color:var(--muted); }
+.empty-state .ei { font-size:44px; margin-bottom:10px; }
+
+/* ── Badges ── */
+.badge {
+  display:inline-block; padding:2px 9px; border-radius:4px;
+  font-size:11px; font-weight:600; white-space:nowrap;
+}
+.b-penalty  { background:#fef2f2; color:#991b1b; }
+.b-ban      { background:#fdf2f8; color:#7e22ce; }
+.b-measure  { background:#fffbeb; color:#92400e; }
+.b-国务院   { background:#fef2f2; color:#991b1b; }
+.b-证监会   { background:#eff6ff; color:#1e40af; }
+.b-央行     { background:#ecfdf5; color:#065f46; }
+.b-工信部   { background:#f0fdfa; color:#134e4a; }
+.b-商务部   { background:#f5f3ff; color:#4c1d95; }
+.b-发改委   { background:#eef2ff; color:#3730a3; }
+.b-规章     { background:#fee2e2; color:#991b1b; }
+.b-通知     { background:#fef3c7; color:#78350f; }
+.b-公告     { background:#e0e7ff; color:#3730a3; }
+.b-意见     { background:#d1fae5; color:#065f46; }
+.b-报告     { background:#f3f4f6; color:#374151; }
+.b-新闻发布 { background:#fce7f3; color:#9d174d; }
+.b-征求意见 { background:#fff7ed; color:#9a3412; }
+.b-其他     { background:#f3f4f6; color:#6b7280; }
+.b-hq       { background:#dbeafe; color:#1e40af; }
+.b-region   { background:#ede9fe; color:#5b21b6; }
+
+/* ── Region badge in CSRC ── */
+.region-tag {
+  display:inline-block; padding:2px 8px; border-radius:4px;
+  font-size:11px; font-weight:500;
+}
+.rt-hq     { background:#dbeafe; color:#1e3a8a; }
+.rt-region { background:#ede9fe; color:#5b21b6; }
+
+/* ── Modal ── */
+.modal-overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:200;
+  display:flex; align-items:center; justify-content:center;
+  opacity:0; pointer-events:none; transition:opacity .22s;
+}
+.modal-overlay.active { opacity:1; pointer-events:auto; }
+.modal {
+  background:#fff; border-radius:14px; width:780px; max-width:94vw;
+  max-height:88vh; overflow-y:auto; box-shadow:0 24px 64px rgba(0,0,0,.18);
+  padding:32px; position:relative;
+}
+.modal-close {
+  position:absolute; top:14px; right:16px; background:none; border:none;
+  font-size:22px; cursor:pointer; color:var(--muted); width:34px; height:34px;
+  display:flex; align-items:center; justify-content:center; border-radius:8px;
+  transition:background .15s;
+}
+.modal-close:hover { background:#f3f4f6; }
+.modal h2 { font-size:18px; line-height:1.5; margin-bottom:14px; color:var(--primary); padding-right:36px; }
+.modal-meta {
+  display:flex; gap:18px; flex-wrap:wrap; margin-bottom:20px;
+  padding-bottom:14px; border-bottom:1px solid var(--border);
+}
+.modal-meta .meta-item { font-size:12px; color:var(--muted); }
+.modal-meta .meta-item strong { color:#374151; }
+.content-block {
+  font-size:14px; line-height:1.9; white-space:pre-wrap; color:#374151;
+  background:#f9fafb; padding:18px; border-radius:8px;
+  max-height:380px; overflow-y:auto; border:1px solid var(--border);
+}
+.modal-footer { margin-top:18px; display:flex; gap:10px; }
+.btn-primary {
+  padding:9px 18px; background:var(--primary); color:#fff; border:none;
+  border-radius:8px; font-size:13px; cursor:pointer; text-decoration:none;
+  display:inline-block; transition:background .2s;
+}
+.btn-primary:hover { background:var(--primary-light); }
+.btn-secondary {
+  padding:9px 18px; background:#f3f4f6; color:#374151; border:none;
+  border-radius:8px; font-size:13px; cursor:pointer; transition:background .2s;
+}
+.btn-secondary:hover { background:#e5e7eb; }
+
+/* ── Divider label ── */
+.section-sep {
+  font-size:12px; color:var(--muted); padding:8px 16px;
+  background:#f8fafc; border-bottom:1px solid var(--border);
+  font-weight:600; letter-spacing:.5px;
+}
+
+.footer { text-align:center; padding:16px; font-size:12px; color:var(--muted); margin-top:20px; }
+
+@media(max-width:900px) {
+  .stats { grid-template-columns:repeat(2,1fr); }
+  .header { flex-direction:column; gap:10px; padding:16px 20px; align-items:flex-start; }
+  .main-tabs { padding:0 16px; }
+  .container { padding:16px 12px 32px; }
+  th:nth-child(3), td:nth-child(3) { display:none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════ HEADER ══════════════ -->
+<div class="header">
+  <div>
+    <div class="header-title">🏛️ 监管信息集合看板</div>
+    <div class="header-sub">证监会系统行政执法 · 部委政策发布 · 全国覆盖</div>
+  </div>
+  <div class="header-meta">
+    <span class="update-badge">🔄 爬虫每5天自动更新</span>
+    <span class="update-time">最近数据更新：2026-06-10 &nbsp;|&nbsp; 当前为演示数据</span>
+  </div>
+</div>
+
+<!-- ══════════════ MAIN TABS ══════════════ -->
+<div class="main-tabs">
+  <button class="tab-btn active" id="tab-csrc-btn" onclick="switchTab('csrc')">
+    ⚖️ 证监会系统
+    <span class="tab-count" id="csrc-tab-count">—</span>
+  </button>
+  <button class="tab-btn" id="tab-policy-btn" onclick="switchTab('policy')">
+    📋 政策发布
+    <span class="tab-count" id="policy-tab-count">—</span>
+  </button>
+</div>
+
+<div class="container">
+
+  <!-- ══ TAB 1: 证监会系统 ══ -->
+  <div id="tab-csrc" class="tab-content active">
+    <div class="stats" id="csrc-stats"></div>
+    <div class="toolbar">
+      <div class="search-box">
+        <span class="si">🔍</span>
+        <input type="text" id="csrc-search" placeholder="搜索标题、当事人、文号…" oninput="renderCSRC()">
+      </div>
+      <select id="csrc-type" onchange="renderCSRC()">
+        <option value="all">📋 全部类型</option>
+        <option value="行政处罚">⚖️ 行政处罚</option>
+        <option value="市场禁入">🚫 市场禁入</option>
+        <option value="行政监管措施">📌 行政监管措施</option>
+      </select>
+      <select id="csrc-region" onchange="renderCSRC()">
+        <option value="all">🗺️ 全部机构</option>
+        <option value="会机关">── 中国证监会（会机关）</option>
+        <optgroup label="华北">
+          <option value="北京">北京证监局</option>
+          <option value="天津">天津证监局</option>
+          <option value="河北">河北证监局</option>
+          <option value="山西">山西证监局</option>
+          <option value="内蒙古">内蒙古证监局</option>
+        </optgroup>
+        <optgroup label="东北">
+          <option value="辽宁">辽宁证监局</option>
+          <option value="吉林">吉林证监局</option>
+          <option value="黑龙江">黑龙江证监局</option>
+        </optgroup>
+        <optgroup label="华东">
+          <option value="上海">上海证监局</option>
+          <option value="江苏">江苏证监局</option>
+          <option value="浙江">浙江证监局</option>
+          <option value="安徽">安徽证监局</option>
+          <option value="福建">福建证监局</option>
+          <option value="江西">江西证监局</option>
+          <option value="山东">山东证监局</option>
+        </optgroup>
+        <optgroup label="华中">
+          <option value="河南">河南证监局</option>
+          <option value="湖北">湖北证监局</option>
+          <option value="湖南">湖南证监局</option>
+        </optgroup>
+        <optgroup label="华南">
+          <option value="广东">广东证监局</option>
+          <option value="广西">广西证监局</option>
+          <option value="海南">海南证监局</option>
+        </optgroup>
+        <optgroup label="西南">
+          <option value="重庆">重庆证监局</option>
+          <option value="四川">四川证监局</option>
+          <option value="贵州">贵州证监局</option>
+          <option value="云南">云南证监局</option>
+          <option value="西藏">西藏证监局</option>
+        </optgroup>
+        <optgroup label="西北">
+          <option value="陕西">陕西证监局</option>
+          <option value="甘肃">甘肃证监局</option>
+          <option value="青海">青海证监局</option>
+          <option value="宁夏">宁夏证监局</option>
+          <option value="新疆">新疆证监局</option>
+        </optgroup>
+        <optgroup label="计划单列市">
+          <option value="深圳">深圳证监局</option>
+          <option value="大连">大连证监局</option>
+          <option value="宁波">宁波证监局</option>
+          <option value="厦门">厦门证监局</option>
+          <option value="青岛">青岛证监局</option>
+        </optgroup>
+      </select>
+      <select id="csrc-date" onchange="renderCSRC()">
+        <option value="all">📅 全部时间</option>
+        <option value="month">近一个月</option>
+        <option value="quarter">近三个月</option>
+        <option value="year">近一年</option>
+      </select>
+      <span class="result-count" id="csrc-count-label"></span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:38%">标题</th>
+            <th style="width:18%">当事人 / 主体</th>
+            <th style="width:16%">来源机构</th>
+            <th style="width:12%">文号</th>
+            <th style="width:8%">类型</th>
+            <th style="width:8%">日期</th>
+          </tr>
+        </thead>
+        <tbody id="csrc-tbody"></tbody>
+      </table>
+      <div class="empty-state" id="csrc-empty" style="display:none">
+        <div class="ei">📭</div>
+        <p>没有匹配的记录</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB 2: 政策发布 ══ -->
+  <div id="tab-policy" class="tab-content">
+    <div class="source-pills" id="source-pills"></div>
+    <div class="stats" id="policy-stats"></div>
+    <div class="toolbar">
+      <div class="search-box">
+        <span class="si">🔍</span>
+        <input type="text" id="policy-search" placeholder="搜索标题、文号、正文关键词…" oninput="renderPolicy()">
+      </div>
+      <select id="policy-doctype" onchange="renderPolicy()">
+        <option value="all">📄 全部文件类型</option>
+        <option value="规章/指引">规章 / 指引</option>
+        <option value="意见">意见</option>
+        <option value="通知">通知</option>
+        <option value="公告">公告</option>
+        <option value="新闻发布">新闻发布</option>
+        <option value="征求意见">征求意见</option>
+        <option value="报告">报告</option>
+        <option value="批复">批复</option>
+        <option value="措施/通知">措施 / 通知</option>
+        <option value="通报">通报</option>
+        <option value="公示">公示</option>
+      </select>
+      <select id="policy-date" onchange="renderPolicy()">
+        <option value="all">📅 全部时间</option>
+        <option value="week">近一周</option>
+        <option value="month">近一个月</option>
+        <option value="quarter">近三个月</option>
+      </select>
+      <span class="result-count" id="policy-count-label"></span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:44%">标题</th>
+            <th style="width:10%">来源</th>
+            <th style="width:12%">文件类型</th>
+            <th style="width:16%">文号</th>
+            <th style="width:8%">日期</th>
+          </tr>
+        </thead>
+        <tbody id="policy-tbody"></tbody>
+      </table>
+      <div class="empty-state" id="policy-empty" style="display:none">
+        <div class="ei">📭</div>
+        <p>没有匹配的记录</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">数据源：中国证监会 csrc.gov.cn · 国务院 gov.cn · 央行 pbc.gov.cn · 工信部 miit.gov.cn · 商务部 mofcom.gov.cn · 发改委 ndrc.gov.cn</div>
+
+<!-- ══════════════ MODAL ══════════════ -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="closeModal()">&times;</button>
+    <div id="modalInner"></div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════
+//  DATA — CSRC System (证监会系统)
+// ════════════════════════════════════════════════
+const CSRC_DATA = [
+  // ── 会机关 · 行政处罚 ──
+  { id:1, title:"关于对华泰证券股份有限公司操纵证券市场行为的行政处罚决定", subject:"华泰证券股份有限公司", org:"中国证券监督管理委员会", region:"会机关", type:"行政处罚", penalty_no:"〔2026〕15号", publish_date:"2026-06-13", url:"https://www.csrc.gov.cn/csrc/c101928/", content:"经查，华泰证券股份有限公司通过多账户协同交易方式，在XX股票连续交易期间操纵股价，非法获利约2.8亿元。上述行为违反了《证券法》第五十五条的规定。\n\n根据《证券法》第一百九十二条规定，我委决定：没收华泰证券违法所得2.8亿元，并处2.8亿元罚款，合计罚没5.6亿元。\n\n华泰证券应在本决定书生效后15日内将上述款项缴纳至我委指定账户，并向我委提交整改报告。" },
+  { id:2, title:"关于对张伟、刘某某等人内幕交易行为的行政处罚决定", subject:"张伟、刘某某等5人", org:"中国证券监督管理委员会", region:"会机关", type:"行政处罚", penalty_no:"〔2026〕14号", publish_date:"2026-06-10", url:"https://www.csrc.gov.cn/csrc/c101928/", content:"经查，张伟系某上市公司前高管，在该公司重大资产重组内幕信息敏感期内，直接从事及明示他人从事内幕交易，违法所得共计1356.8万元。\n\n根据《证券法》第一百九十一条规定，对张伟没收违法所得1356.8万元，并处2713.6万元罚款。对刘某某等4名相关当事人分别处以违法所得1至3倍的罚款。" },
+  { id:3, title:"关于对XX基金管理有限公司违规投资行为的行政处罚决定", subject:"XX基金管理有限公司", org:"中国证券监督管理委员会", region:"会机关", type:"行政处罚", penalty_no:"〔2026〕13号", publish_date:"2026-06-05", url:"https://www.csrc.gov.cn/csrc/c101928/", content:"经查，XX基金管理有限公司在管理旗下多只公募基金期间，存在违规投资关联方、超比例持仓未及时调整、信息披露不完整等违法行为。\n\n我委决定对该公司处以警告并罚款180万元，对直接负责的主管人员各处罚款50万元。" },
+  { id:4, title:"关于对某上市公司信息披露违规行为的行政处罚决定", subject:"XX科技股份有限公司", org:"中国证券监督管理委员会", region:"会机关", type:"行政处罚", penalty_no:"〔2026〕12号", publish_date:"2026-05-28", url:"https://www.csrc.gov.cn/csrc/c101928/", content:"XX科技股份有限公司2023年至2024年连续虚增营业收入8.9亿元，虚增利润2.3亿元，相关年报及半年报存在虚假记载。\n\n我委决定：对公司处以600万元罚款；对时任董事长处以300万元罚款并采取10年市场禁入；对时任总经理、财务总监分别处以200万元罚款并采取5年市场禁入。" },
+  { id:5, title:"关于对某私募基金管理人挪用基金财产的行政处罚决定", subject:"XX私募投资基金管理（北京）有限公司", org:"中国证券监督管理委员会", region:"会机关", type:"行政处罚", penalty_no:"〔2026〕11号", publish_date:"2026-05-20", url:"https://www.csrc.gov.cn/csrc/c101928/", content:"经查，该私募基金管理人挪用所管理基金的资金6800万元，用于偿还自身债务和关联公司债务，严重损害投资者合法权益。\n\n我委决定：没收违法所得并处5倍罚款；对直接负责人采取终身市场禁入措施；吊销该公司的基金管理资格。" },
+  { id:6, title:"关于对刘某等人短线交易行为的行政处罚决定", subject:"刘某（某上市公司董事）", org:"中国证券监督管理委员会", region:"会机关", type:"行政处罚", penalty_no:"〔2026〕10号", publish_date:"2026-05-15", url:"https://www.csrc.gov.cn/csrc/c101928/", content:"刘某系某境内上市公司董事，在6个月内多次买卖本公司股票，短线交易所得利润合计453.2万元，违反了《证券法》第四十四条的规定。\n\n根据法律规定，该利润归公司所有。我委同时对刘某处以警告并罚款50万元。" },
+  { id:7, title:"关于对某评级公司违规开展信用评级业务的行政处罚决定", subject:"XX信用评级股份有限公司", org:"中国证券监督管理委员会", region:"会机关", type:"行政处罚", penalty_no:"〔2026〕9号", publish_date:"2026-05-08", url:"https://www.csrc.gov.cn/csrc/c101928/", content:"经查，XX信用评级公司在多个信用债及资产支持证券评级项目中，违规接受评级委托方礼品、出行安排，评级独立性存在严重缺陷，评级虚高问题突出。\n\n我委决定：对公司处以罚款200万元；对相关责任评级师处以罚款50万元，取消其执业资格3年。" },
+  { id:8, title:"关于对某期货公司违反客户资金管理规定的行政处罚决定", subject:"XX期货有限公司", org:"中国证券监督管理委员会", region:"会机关", type:"行政处罚", penalty_no:"〔2026〕8号", publish_date:"2026-04-29", url:"https://www.csrc.gov.cn/csrc/c101928/", content:"XX期货有限公司存在挪用客户保证金、客户资金与公司自有资金混同等严重违规行为，涉及客户资金约3200万元，严重侵害了客户合法权益。\n\n我委决定：责令公司立即整改，没收违法所得并处3倍罚款，对主要负责人采取3年市场禁入措施。" },
+
+  // ── 会机关 · 市场禁入 ──
+  { id:9, title:"关于对王一鸣采取终身证券市场禁入措施的决定", subject:"王一鸣（前上市公司实际控制人）", org:"中国证券监督管理委员会", region:"会机关", type:"市场禁入", penalty_no:"〔2026〕7号", publish_date:"2026-06-11", url:"https://www.csrc.gov.cn/csrc/c101928/", content:"王一鸣，男，1968年出生，时任XX股份有限公司实际控制人兼董事长。当事人指使他人操纵公司股价，并在信息披露中多次作出虚假陈述，欺骗投资者，造成巨大社会危害。\n\n综合考量其违法行为的性质、情节及社会危害程度，根据《证券市场禁入规定》，我委决定对王一鸣采取终身证券市场禁入措施。自本决定作出之日起，终身不得从事证券业务或担任上市公司、非上市公众公司的董事、监事、高级管理人员职务。" },
+  { id:10, title:"关于对陈某等三人采取10年证券市场禁入措施的决定", subject:"陈某、赵某某、孙某", org:"中国证券监督管理委员会", region:"会机关", type:"市场禁入", penalty_no:"〔2026〕6号", publish_date:"2026-06-04", url:"https://www.csrc.gov.cn/csrc/c101928/", content:"陈某、赵某某、孙某分别为XX上市公司时任副总裁、财务总监及信息披露负责人，三人在公司连续两年年报中均参与决策信息披露违规事项，情节严重。\n\n根据《证券法》第二百二十一条及《证券市场禁入规定》的有关规定，我委决定对上述三人分别采取10年证券市场禁入措施。" },
+  { id:11, title:"关于对朱某采取5年证券市场禁入措施的决定", subject:"朱某（前公募基金经理）", org:"中国证券监督管理委员会", region:"会机关", type:"市场禁入", penalty_no:"〔2026〕5号", publish_date:"2026-05-25", url:"https://www.csrc.gov.cn/csrc/c101928/", content:`朱某系某大型公募基金管理公司旗下权益类基金的前基金经理。当事人利用职务便利，在管理基金期间进行"老鼠仓"交易，非法获利逾800万元。\n\n在对朱某作出行政处罚的同时，我委另决定对其采取5年证券市场禁入措施。` },
+
+  // ── 会机关 · 行政监管措施 ──
+  { id:12, title:"关于对XX证券有限公司采取责令改正措施的决定", subject:"XX证券有限公司", org:"中国证券监督管理委员会", region:"会机关", type:"行政监管措施", penalty_no:"〔2026〕4号", publish_date:"2026-06-09", url:"https://www.csrc.gov.cn/csrc/c101928/", content:"经查，XX证券有限公司投资银行业务部门在保荐某公司IPO项目中，尽职调查存在重大遗漏，未充分核查发行人的关联方资金往来，导致招股说明书存在误导性陈述。\n\n根据《证券发行上市保荐业务管理办法》第六十九条规定，我委决定对XX证券采取责令改正的行政监管措施。" },
+  { id:13, title:"关于对某资产管理公司出具警示函的决定", subject:"XX资产管理股份有限公司", org:"中国证券监督管理委员会", region:"会机关", type:"行政监管措施", penalty_no:"〔2026〕3号", publish_date:"2026-05-30", url:"https://www.csrc.gov.cn/csrc/c101928/", content:"XX资产管理公司在管理定向资产管理计划期间，存在投资决策流程不规范、风险管理制度执行不到位、向投资者披露信息不及时等问题。\n\n我委依法对该公司采取出具警示函的行政监管措施，记入证券期货市场诚信档案。" },
+  { id:14, title:"关于对某私募机构采取监管谈话措施的决定", subject:"XX私募股权投资基金管理有限公司", org:"中国证券监督管理委员会", region:"会机关", type:"行政监管措施", penalty_no:"〔2026〕2号", publish_date:"2026-05-12", url:"https://www.csrc.gov.cn/csrc/c101928/", content:"经检查，该私募基金管理人未按规定向基金业协会报送重大事项，未及时更新注册信息，合规管理薄弱。\n\n我委决定对该公司主要负责人采取监管谈话措施，并要求公司在15个工作日内完成整改。" },
+
+  // ── 北京证监局 ──
+  { id:15, title:"关于对北京某投资公司违规募集资金的行政处罚决定", subject:"XX投资管理（北京）有限公司", org:"北京证监局", region:"北京", type:"行政处罚", penalty_no:"〔2026〕12号", publish_date:"2026-06-12", url:"https://www.csrc.gov.cn/beijing/", content:"XX投资管理（北京）有限公司通过互联网平台、微信群等渠道向不特定社会公众公开宣传推介，违规募集资金1.2亿元，违反了私募基金监管相关规定。\n\n北京证监局决定对该公司处以150万元罚款，对直接责任人采取监管谈话等行政监管措施。" },
+  { id:16, title:"关于对某证券营业部违规开展业务的监管措施决定", subject:"XX证券北京朝阳营业部", org:"北京证监局", region:"北京", type:"行政监管措施", penalty_no:"〔2026〕11号", publish_date:"2026-06-01", url:"https://www.csrc.gov.cn/beijing/", content:"经检查，XX证券北京朝阳营业部存在投资者适当性管理不到位、向不适当投资者销售高风险产品的情形，部分客户档案信息不完整。\n\n北京证监局决定对该营业部采取责令改正的行政监管措施，要求其限期完成整改并提交书面整改报告。" },
+
+  // ── 上海证监局 ──
+  { id:17, title:"关于对上海某融资租赁公司违规发行债券的行政处罚决定", subject:"XX融资租赁（上海）有限公司", org:"上海证监局", region:"上海", type:"行政处罚", penalty_no:"〔2026〕9号", publish_date:"2026-06-08", url:"https://www.csrc.gov.cn/shanghai/", content:"XX融资租赁（上海）有限公司在公募债券发行过程中，募集说明书存在重大遗漏，未披露母公司重大债务违约及诉讼事项，误导投资者。\n\n上海证监局决定对该公司处以300万元罚款，对相关保荐机构采取责令改正的行政监管措施。" },
+  { id:18, title:"关于对某量化基金公司采取责令改正措施的决定", subject:"XX量化基金管理（上海）有限公司", org:"上海证监局", region:"上海", type:"行政监管措施", penalty_no:"〔2026〕8号", publish_date:"2026-05-26", url:"https://www.csrc.gov.cn/shanghai/", content:"XX量化基金管理公司的量化交易系统存在风控缺陷，在2026年2月某日异常行情中，因系统故障导致多个私募产品出现大幅偏离基准的异常交易，客户利益受损。\n\n上海证监局责令该公司立即整改交易系统，并向受损客户作出合理赔偿。" },
+
+  // ── 广东证监局 ──
+  { id:19, title:"关于对广东某上市公司实际控制人采取市场禁入措施的决定", subject:"李某某（某上市公司实际控制人）", org:"广东证监局", region:"广东", type:"市场禁入", penalty_no:"〔2026〕10号", publish_date:"2026-06-06", url:"https://www.csrc.gov.cn/guangdong/", content:"李某某作为XX科技股份有限公司实际控制人，指挥公司管理层通过虚构销售合同的方式虚增收入，连续三年信息披露违规，情节严重。\n\n广东证监局依法对李某某采取8年证券市场禁入措施，并配合中国证监会对相关人员移送公安机关。" },
+  { id:20, title:"关于对广东某私募机构违规的行政处罚决定", subject:"XX股权投资基金管理（广州）有限公司", org:"广东证监局", region:"广东", type:"行政处罚", penalty_no:"〔2026〕9号", publish_date:"2026-05-19", url:"https://www.csrc.gov.cn/guangdong/", content:"XX股权投资基金管理公司未按规定向基金业协会进行基金备案，并向不合格投资者承诺保本保收益，募集资金共计8600万元，严重违反私募基金监管规定。\n\n广东证监局决定对该公司处以100万元罚款并责令整改。" },
+
+  // ── 深圳证监局 ──
+  { id:21, title:"关于对深圳某证券公司信息系统缺陷的行政监管措施决定", subject:"XX证券有限公司深圳总部", org:"深圳证监局", region:"深圳", type:"行政监管措施", penalty_no:"〔2026〕7号", publish_date:"2026-05-30", url:"https://www.csrc.gov.cn/shenzhen/", content:"经检查，XX证券深圳总部信息系统存在若干安全漏洞，数据备份机制不健全，部分客户交易数据存在丢失风险。\n\n深圳证监局决定对该公司采取出具警示函的行政监管措施，要求其限期完成信息系统整改。" },
+
+  // ── 浙江证监局 ──
+  { id:22, title:"关于对浙江某上市公司关联交易违规的行政处罚决定", subject:"XX集团股份有限公司", org:"浙江证监局", region:"浙江", type:"行政处罚", penalty_no:"〔2026〕8号", publish_date:"2026-05-22", url:"https://www.csrc.gov.cn/zhejiang/", content:"XX集团股份有限公司与关联方之间发生多起未经董事会审议的关联交易，累计金额达5.6亿元，违反了《上市公司治理准则》等相关规定。\n\n浙江证监局决定对该公司处以200万元罚款，对相关责任人采取监管谈话措施。" },
+
+  // ── 江苏证监局 ──
+  { id:23, title:"关于对江苏某证券营业部违规经营的行政监管措施决定", subject:"XX证券江苏分公司", org:"江苏证监局", region:"江苏", type:"行政监管措施", penalty_no:"〔2026〕6号", publish_date:"2026-05-18", url:"https://www.csrc.gov.cn/jiangsu/", content:"XX证券江苏分公司下辖多家营业部在开展融资融券业务时，未严格执行准入标准，对不符合条件的客户开通融资融券权限，信用业务内控存在薄弱环节。\n\n江苏证监局决定对该分公司采取责令改正措施。" },
+
+  // ── 四川证监局 ──
+  { id:24, title:"关于对四川某私募基金管理人出具警示函的决定", subject:"XX资产管理（成都）有限公司", org:"四川证监局", region:"四川", type:"行政监管措施", penalty_no:"〔2026〕5号", publish_date:"2026-05-10", url:"https://www.csrc.gov.cn/sichuan/", content:"XX资产管理（成都）有限公司在管理旗下证券类私募基金时，未按合同约定执行投资策略，擅自更改基金投资范围，未及时向投资者披露重大变更信息。\n\n四川证监局决定对该公司出具警示函，记入诚信档案。" },
+
+  // ── 山东证监局 ──
+  { id:25, title:"关于对山东某上市公司信息披露违规的行政处罚决定", subject:"XX化工股份有限公司", org:"山东证监局", region:"山东", type:"行政处罚", penalty_no:"〔2026〕7号", publish_date:"2026-05-05", url:"https://www.csrc.gov.cn/shandong/", content:"XX化工股份有限公司在年报中未按规定披露主要子公司债务违约情况，相关信息披露存在重大遗漏，误导了投资者决策。\n\n山东证监局对公司处以150万元罚款，对相关责任人采取监管谈话和警示函措施。" },
+
+  // ── 湖北证监局 ──
+  { id:26, title:"关于对武汉某证券从业人员违规买卖股票的行政处罚决定", subject:"张某（武汉某证券分析师）", org:"湖北证监局", region:"湖北", type:"行政处罚", penalty_no:"〔2026〕4号", publish_date:"2026-04-25", url:"https://www.csrc.gov.cn/hubei/", content:"张某系某证券公司武汉分公司研究员，利用工作便利，持有本单位投资评级报告发布前客户股票，违反了证券从业人员禁止规定。\n\n湖北证监局对张某处以警告并罚款20万元，同时建议其所在公司进行处分。" },
+];
+
+// ════════════════════════════════════════════════
+//  DATA — Policy (政策发布)
+// ════════════════════════════════════════════════
+const POLICY_DATA = [
+  // ── 国务院 ──
+  { id:1, title:"国务院关于进一步优化营商环境促进民营经济高质量发展的意见", source:"国务院", doc_type:"意见", doc_no:"国发〔2026〕12号", publish_date:"2026-06-11", url:"https://www.gov.cn/zhengce/", content:"为贯彻落实党中央决策部署，持续优化营商环境，促进民营经济健康发展，现提出以下意见：\n\n一、深化\"放管服\"改革，破除民营企业市场准入壁垒\n二、完善民营企业融资支持政策，拓展融资渠道\n三、强化法治保障，保护民营企业合法权益\n四、健全民营企业参与国家重大战略的机制\n五、完善民营企业创新激励政策" },
+  { id:2, title:"国务院关于印发《2026年国家重点研发计划重点专项》的通知", source:"国务院", doc_type:"通知", doc_no:"国发〔2026〕11号", publish_date:"2026-06-05", url:"https://www.gov.cn/zhengce/", content:"为贯彻落实创新驱动发展战略，统筹推进国家重点研发计划，现将2026年国家重点研发计划重点专项相关工作通知如下，请各部门、各地区认真贯彻执行……" },
+  { id:3, title:"国务院办公厅关于推动数字经济与实体经济深度融合发展的指导意见", source:"国务院", doc_type:"意见", doc_no:"国办发〔2026〕9号", publish_date:"2026-05-28", url:"https://www.gov.cn/zhengce/", content:"数字经济是引领未来的新经济形态。为推动数字经济与实体经济深度融合，加快数字化转型，现提出以下指导意见：\n\n一、加快产业数字化转型\n二、推动数字产业化发展\n三、强化数字基础设施建设\n四、完善数字经济治理体系" },
+  { id:4, title:"国务院关于做好2026年稳增长工作的部署意见", source:"国务院", doc_type:"意见", doc_no:"国发〔2026〕8号", publish_date:"2026-05-15", url:"https://www.gov.cn/zhengce/", content:"2026年，面对复杂多变的国内外经济形势，必须坚持稳中求进工作总基调，着力扩大内需、提振消费，积极推进结构性改革……" },
+  { id:5, title:"国务院关于调整完善绿色金融支持政策的通知", source:"国务院", doc_type:"通知", doc_no:"国发〔2026〕7号", publish_date:"2026-05-02", url:"https://www.gov.cn/zhengce/", content:"为贯彻绿色发展理念，进一步完善绿色金融政策体系，支持绿色低碳转型，现就调整完善相关支持政策通知如下……" },
+
+  // ── 证监会政策 ──
+  { id:6, title:"中国证监会发布《上市公司可持续发展信息披露指引》", source:"证监会", doc_type:"规章/指引", doc_no:"证监会公告〔2026〕8号", publish_date:"2026-06-12", url:"https://www.csrc.gov.cn/csrc/c101902/", content:"为规范上市公司可持续发展信息披露行为，引导上市公司积极履行社会责任，推动资本市场高质量发展，中国证监会制定并发布《上市公司可持续发展信息披露指引》，自2026年9月1日起施行。\n\n本指引要求沪深北交所上市公司在年度报告中披露ESG信息，包括公司治理、环境影响、社会责任等核心指标。" },
+  { id:7, title:"证监会新闻发布会：介绍2026年资本市场改革重点工作", source:"证监会", doc_type:"新闻发布", doc_no:null, publish_date:"2026-06-07", url:"https://www.csrc.gov.cn/csrc/c101902/", content:"中国证监会于2026年6月7日举行例行新闻发布会，发言人就2026年资本市场改革重点工作进行介绍：\n\n一、继续推进注册制改革的深化与完善；\n二、加大对A股上市公司现金分红的引导力度；\n三、推进债券市场改革，促进债券市场高质量发展；\n四、加强对中小投资者的保护机制建设。" },
+  { id:8, title:"关于修订《证券公司监督管理条例》的意见征求稿公布", source:"证监会", doc_type:"征求意见", doc_no:"证监会公告〔2026〕7号", publish_date:"2026-05-25", url:"https://www.csrc.gov.cn/csrc/c101902/", content:"中国证监会就修订《证券公司监督管理条例》公开征求意见，主要修订内容包括：强化证券公司合规风控要求、完善净资本监管指标体系、加强对互联网证券业务的监管等。征求意见截止日期为2026年6月25日。" },
+  { id:9, title:"证监会发布《关于加强上市公司股权激励管理的若干规定》", source:"证监会", doc_type:"规章/指引", doc_no:"证监会令〔2026〕5号", publish_date:"2026-05-10", url:"https://www.csrc.gov.cn/csrc/c101902/", content:"为规范上市公司股权激励行为，防范利益输送，维护市场秩序，中国证监会制定《关于加强上市公司股权激励管理的若干规定》，自发布之日起施行。本规定主要对激励对象范围、行权条件设定、信息披露要求等方面进行了完善。" },
+  { id:10, title:"证监会发布2025年证券期货行业违规处理年度报告", source:"证监会", doc_type:"报告", doc_no:null, publish_date:"2026-04-30", url:"https://www.csrc.gov.cn/csrc/c101902/", content:"2025年度，中国证监会共作出行政处罚决定196件，罚没款合计约65.2亿元。行政处罚涉及类型主要包括：信息披露违规（54件）、内幕交易（42件）、操纵市场（28件）、欺诈发行（21件）等。证券市场禁入共涉及98人，其中终身禁入12人。" },
+
+  // ── 央行 ──
+  { id:11, title:"中国人民银行公告〔2026〕第8号关于公开市场操作有关事项", source:"央行", doc_type:"公告", doc_no:"〔2026〕第8号", publish_date:"2026-06-10", url:"https://www.pbc.gov.cn/", content:"为维护银行体系流动性合理充裕，中国人民银行决定于2026年6月开展公开市场逆回购操作，操作利率为1.5%。本次操作旨在对冲税期、政府债券发行等因素对流动性的影响，维护货币市场平稳运行。" },
+  { id:12, title:"中国人民银行发布2026年第一季度货币政策执行报告", source:"央行", doc_type:"报告", doc_no:null, publish_date:"2026-05-20", url:"https://www.pbc.gov.cn/", content:"2026年第一季度，中国人民银行坚持稳健货币政策取向，精准有力支持实体经济，银行体系流动性合理充裕，市场利率在合理区间运行，信贷结构持续优化。一季度末，广义货币（M2）余额约308万亿元，同比增长8.2%；社会融资规模存量约为412万亿元，同比增长9.5%。" },
+  { id:13, title:"关于开展银行卡业务市场统一监管规则修订征求意见的公告", source:"央行", doc_type:"征求意见", doc_no:"〔2026〕第7号", publish_date:"2026-05-12", url:"https://www.pbc.gov.cn/", content:"中国人民银行就修订《银行卡业务管理办法》公开征求意见，本次修订重点完善跨境银行卡业务监管规则，强化支付系统安全管理要求，对开放银行API接口标准进行统一规范。" },
+  { id:14, title:"中国人民银行关于跨境贸易结算便利化的补充公告", source:"央行", doc_type:"公告", doc_no:"〔2026〕第6号", publish_date:"2026-04-28", url:"https://www.pbc.gov.cn/", content:"为进一步便利跨境贸易人民币结算，支持企业降低汇率风险，中国人民银行决定扩大贸易背景真实性审核免备案范围，简化银行跨境结算单据要求，提升跨境支付效率。" },
+
+  // ── 工信部 ──
+  { id:15, title:"工业和信息化部关于印发《人工智能产业发展行动计划（2026-2028年）》的通知", source:"工信部", doc_type:"通知", doc_no:"工信部规〔2026〕89号", publish_date:"2026-06-09", url:"https://www.miit.gov.cn/", content:"为贯彻落实党中央、国务院关于发展人工智能的决策部署，统筹推进人工智能产业高质量发展，工业和信息化部制定《人工智能产业发展行动计划（2026-2028年）》，主要目标包括：到2028年，人工智能核心产业规模超过6000亿元，人工智能赋能工业领域应用比例超过30%。" },
+  { id:16, title:"工业和信息化部关于第六批专精特新\"小巨人\"企业名单的公示", source:"工信部", doc_type:"公示", doc_no:"工信部企业〔2026〕88号", publish_date:"2026-06-01", url:"https://www.miit.gov.cn/", content:"经各省、自治区、直辖市及计划单列市工业和信息化主管部门推荐，第六批专精特新\"小巨人\"企业名单已完成审核。本批共认定专精特新\"小巨人\"企业1082家，涵盖先进制造、新材料、信息技术等核心领域。" },
+  { id:17, title:"工信部关于修订《工业互联网标识解析体系建设指南》的公告", source:"工信部", doc_type:"公告", doc_no:"工信部信管〔2026〕55号", publish_date:"2026-05-23", url:"https://www.miit.gov.cn/", content:"为适应工业互联网发展新形势，进一步完善工业互联网标识解析体系，工业和信息化部对《工业互联网标识解析体系建设指南》进行了修订，重点增加了跨境标识互认、标识数据安全保护等内容。" },
+  { id:18, title:"工业和信息化部关于开展2026年全国两化融合发展水平评估工作的通知", source:"工信部", doc_type:"通知", doc_no:"工信部信管〔2026〕44号", publish_date:"2026-05-05", url:"https://www.miit.gov.cn/", content:"为全面摸清工业化与信息化融合发展状况，工信部决定开展2026年全国两化融合发展水平评估工作，各地工信主管部门应于2026年7月31日前完成本地区评估数据的采集和上报工作。" },
+
+  // ── 商务部 ──
+  { id:19, title:"商务部关于进一步扩大服务业对外开放的若干措施", source:"商务部", doc_type:"措施/通知", doc_no:"商服贸函〔2026〕36号", publish_date:"2026-06-08", url:"https://www.mofcom.gov.cn/", content:"为落实党中央关于扩大高水平对外开放的战略部署，推动服务业对外开放向更大范围、更宽领域、更深层次拓展，商务部研究制定了进一步扩大服务业对外开放的若干措施，包括：降低教育、医疗、金融等领域外资准入门槛；推动海南自贸港服务业开放先行先试；在北京、上海等城市探索服务业扩大开放综合试点。" },
+  { id:20, title:"关于2026年反倾销措施复审结果的公告", source:"商务部", doc_type:"公告", doc_no:"商务部公告〔2026〕18号", publish_date:"2026-05-29", url:"https://www.mofcom.gov.cn/", content:"根据《中华人民共和国反倾销条例》规定，商务部对部分进口化工品反倾销措施进行年度复审，综合考量损害、因果关系等要素，决定维持原反倾销措施，税率根据各企业实际情况有所调整，具体税率详见公告附件。" },
+  { id:21, title:"商务部关于推进内外贸一体化试点工作方案的通知", source:"商务部", doc_type:"通知", doc_no:"商消费函〔2026〕28号", publish_date:"2026-05-08", url:"https://www.mofcom.gov.cn/", content:"为促进内外贸一体化发展，推动商品质量、品牌、标准、服务向国际水平靠拢，商务部选取北京、上海、深圳等12个城市开展内外贸一体化试点，主要内容包括推动标准接轨、品牌培育、销售渠道整合等工作。" },
+
+  // ── 发改委 ──
+  { id:22, title:"国家发展和改革委员会关于核准某跨省电力项目的批复", source:"发改委", doc_type:"批复", doc_no:"发改能源〔2026〕688号", publish_date:"2026-06-10", url:"https://www.ndrc.gov.cn/", content:"国家发展和改革委员会对XX省特高压输电工程项目进行核准，该项目总投资约185亿元，建成后将有效提升跨区域电力互济能力，助力新能源消纳，保障能源安全。" },
+  { id:23, title:"发展改革委发布《2026年深化价格机制改革重点任务清单》", source:"发改委", doc_type:"通知", doc_no:"发改价格〔2026〕512号", publish_date:"2026-06-03", url:"https://www.ndrc.gov.cn/", content:"为深入推进价格机制改革，充分发挥市场在资源配置中的决定性作用，国家发展和改革委员会发布2026年深化价格机制改革重点任务，主要涵盖：完善电力中长期市场价格形成机制、推进天然气市场化改革、优化医疗服务价格体系等16项重点任务。" },
+  { id:24, title:"发改委关于推进县域商业体系建设的政策措施", source:"发改委", doc_type:"措施/通知", doc_no:"发改经贸〔2026〕478号", publish_date:"2026-05-26", url:"https://www.ndrc.gov.cn/", content:"为提升农村和县域消费供给水平，畅通城乡消费循环，国家发展和改革委员会出台推进县域商业体系建设政策措施，重点支持改造提升县级综合商贸服务中心、乡镇商贸中心和农村电商服务站点，到2026年底，实现80%以上的县域有完善商业配套。" },
+  { id:25, title:"发展改革委关于2026年重大基础设施投资项目审批情况的通报", source:"发改委", doc_type:"通报", doc_no:null, publish_date:"2026-05-15", url:"https://www.ndrc.gov.cn/", content:"2026年1-4月，国家发展和改革委员会审批核准固定资产投资项目共计128个，总投资额约1.52万亿元，主要集中在交通、能源、水利、新基建等领域。其中交通运输项目46个，占批复项目数的35.9%；新能源类项目38个，占批复总投资额的29.8%。" },
+];
+
+// ════════════════════════════════════════════════
+//  Utilities
+// ════════════════════════════════════════════════
+let activeSource = '全部';  // for policy source pill
+
+function isWithinDays(dateStr, days) {
+  return (new Date() - new Date(dateStr)) <= days * 86400000;
+}
+function dateFilter(d, range) {
+  if (range === 'all') return true;
+  if (range === 'week')    return isWithinDays(d, 7);
+  if (range === 'month')   return isWithinDays(d, 30);
+  if (range === 'quarter') return isWithinDays(d, 91);
+  if (range === 'year')    return isWithinDays(d, 365);
+  return true;
+}
+function hl(text, q) {
+  if (!q) return escHtml(text);
+  const re = new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+  return escHtml(text).replace(re, '<mark style="background:#fef08a;padding:0 2px;border-radius:2px;">$1</mark>');
+}
+function escHtml(t) {
+  return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ════════════════════════════════════════════════
+//  Tab Switch
+// ════════════════════════════════════════════════
+function switchTab(tab) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById(`tab-${tab}`).classList.add('active');
+  document.getElementById(`tab-${tab}-btn`).classList.add('active');
+}
+
+// ════════════════════════════════════════════════
+//  CSRC Render
+// ════════════════════════════════════════════════
+function renderCSRC() {
+  const q      = document.getElementById('csrc-search').value.trim().toLowerCase();
+  const typeF  = document.getElementById('csrc-type').value;
+  const region = document.getElementById('csrc-region').value;
+  const dateR  = document.getElementById('csrc-date').value;
+
+  let data = CSRC_DATA.filter(d => {
+    if (typeF !== 'all' && d.type !== typeF) return false;
+    if (region !== 'all' && d.region !== region) return false;
+    if (!dateFilter(d.publish_date, dateR)) return false;
+    if (q && !(d.title.toLowerCase().includes(q) ||
+               d.subject.toLowerCase().includes(q) ||
+               (d.penalty_no || '').toLowerCase().includes(q) ||
+               d.content.toLowerCase().includes(q))) return false;
+    return true;
+  });
+
+  // Stats
+  const penalty = data.filter(d => d.type === '行政处罚').length;
+  const ban     = data.filter(d => d.type === '市场禁入').length;
+  const measure = data.filter(d => d.type === '行政监管措施').length;
+  const hq      = data.filter(d => d.region === '会机关').length;
+  document.getElementById('csrc-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-icon si-blue">📋</div><div><div class="stat-value">${data.length}</div><div class="stat-label">匹配执法记录</div></div></div>
+    <div class="stat-card"><div class="stat-icon si-red">⚖️</div><div><div class="stat-value">${penalty}</div><div class="stat-label">行政处罚</div></div></div>
+    <div class="stat-card"><div class="stat-icon si-purple">🚫</div><div><div class="stat-value">${ban}</div><div class="stat-label">市场禁入</div></div></div>
+    <div class="stat-card"><div class="stat-icon si-orange">📌</div><div><div class="stat-value">${measure}</div><div class="stat-label">行政监管措施</div></div></div>
+  `;
+
+  document.getElementById('csrc-count-label').textContent = `共 ${data.length} 条`;
+  document.getElementById('csrc-tab-count').textContent = CSRC_DATA.length;
+
+  const tbody = document.getElementById('csrc-tbody');
+  const empty = document.getElementById('csrc-empty');
+
+  if (!data.length) { tbody.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+
+  // Sort by date desc
+  data.sort((a, b) => b.publish_date.localeCompare(a.publish_date));
+
+  window._csrcFiltered = data;
+  tbody.innerHTML = data.map((d, i) => {
+    const typeBadge = d.type === '行政处罚' ? 'b-penalty' : d.type === '市场禁入' ? 'b-ban' : 'b-measure';
+    const regionTag = d.region === '会机关' ? `<span class="region-tag rt-hq">会机关</span>` : `<span class="region-tag rt-region">${d.region}</span>`;
+    return `
+    <tr onclick="openDetail('csrc',${i})">
+      <td><div class="title-col" title="${escHtml(d.title)}">${hl(d.title,q)}</div></td>
+      <td><div class="subject-col" title="${escHtml(d.subject)}">${hl(d.subject,q)}</div></td>
+      <td class="org-col">${regionTag}<br><span style="font-size:11px;color:#6b7280">${escHtml(d.org)}</span></td>
+      <td style="font-size:12px;color:#374151;white-space:nowrap">${d.penalty_no ? hl(d.penalty_no,q) : '<span style="color:#9ca3af">—</span>'}</td>
+      <td><span class="badge ${typeBadge}">${escHtml(d.type)}</span></td>
+      <td class="date-col">${d.publish_date}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════════
+//  Policy Render
+// ════════════════════════════════════════════════
+const SOURCES = ['全部', '国务院', '证监会', '央行', '工信部', '商务部', '发改委'];
+const SOURCE_COLORS = {'国务院':'#c41e3a','证监会':'#1a365d','央行':'#059669','工信部':'#0d9488','商务部':'#7c3aed','发改委':'#4f46e5'};
+
+function initPolicyPills() {
+  const counts = {};
+  POLICY_DATA.forEach(d => { counts[d.source] = (counts[d.source]||0) + 1; });
+  document.getElementById('source-pills').innerHTML = SOURCES.map(s => {
+    const cnt = s === '全部' ? POLICY_DATA.length : (counts[s] || 0);
+    return `<button class="pill src-${s} ${s==='全部'?'active':''}" onclick="setSource('${s}')">${s} <span style="opacity:.7;font-size:11px">(${cnt})</span></button>`;
+  }).join('');
+}
+
+function setSource(src) {
+  activeSource = src;
+  document.querySelectorAll('.source-pills .pill').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.source-pills .pill').forEach(el => {
+    if (el.textContent.startsWith(src) || (src==='全部' && el.textContent.startsWith('全部'))) el.classList.add('active');
+  });
+  renderPolicy();
+}
+
+function renderPolicy() {
+  const q      = document.getElementById('policy-search').value.trim().toLowerCase();
+  const dtType = document.getElementById('policy-doctype').value;
+  const dateR  = document.getElementById('policy-date').value;
+
+  let data = POLICY_DATA.filter(d => {
+    if (activeSource !== '全部' && d.source !== activeSource) return false;
+    if (dtType !== 'all' && d.doc_type !== dtType) return false;
+    if (!dateFilter(d.publish_date, dateR)) return false;
+    if (q && !(d.title.toLowerCase().includes(q) ||
+               (d.doc_no||'').toLowerCase().includes(q) ||
+               d.content.toLowerCase().includes(q))) return false;
+    return true;
+  });
+
+  // Stats
+  const thisMonth = new Date().toISOString().slice(0,7);
+  const monthCnt = data.filter(d => d.publish_date.startsWith(thisMonth)).length;
+  const srcCounts = {};
+  data.forEach(d => { srcCounts[d.source] = (srcCounts[d.source]||0)+1; });
+  const topSrc = Object.entries(srcCounts).sort((a,b)=>b[1]-a[1])[0];
+
+  document.getElementById('policy-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-icon si-blue">📋</div><div><div class="stat-value">${data.length}</div><div class="stat-label">匹配政策文件</div></div></div>
+    <div class="stat-card"><div class="stat-icon si-green">📅</div><div><div class="stat-value">${monthCnt}</div><div class="stat-label">本月发布</div></div></div>
+    <div class="stat-card"><div class="stat-icon si-red">🏛️</div><div><div class="stat-value">${Object.keys(srcCounts).length}</div><div class="stat-label">涉及部委数</div></div></div>
+    <div class="stat-card"><div class="stat-icon si-orange">🔥</div><div><div class="stat-value">${topSrc?topSrc[0]:'—'}</div><div class="stat-label">${topSrc?'最多发布 '+topSrc[1]+'件':'无数据'}</div></div></div>
+  `;
+
+  document.getElementById('policy-count-label').textContent = `共 ${data.length} 条`;
+  document.getElementById('policy-tab-count').textContent = POLICY_DATA.length;
+
+  const tbody = document.getElementById('policy-tbody');
+  const empty = document.getElementById('policy-empty');
+
+  if (!data.length) { tbody.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+
+  data.sort((a,b) => b.publish_date.localeCompare(a.publish_date));
+  window._policyFiltered = data;
+
+  const docTypeClass = (t) => {
+    const map = {'规章/指引':'b-规章','通知':'b-通知','公告':'b-公告','意见':'b-意见','报告':'b-报告','新闻发布':'b-新闻发布','征求意见':'b-征求意见'};
+    return map[t] || 'b-其他';
+  };
+
+  tbody.innerHTML = data.map((d,i) => {
+    return `
+    <tr onclick="openDetail('policy',${i})">
+      <td><div class="title-col" title="${escHtml(d.title)}">${hl(d.title,q)}</div></td>
+      <td><span class="badge b-${escHtml(d.source)}" style="white-space:nowrap">${escHtml(d.source)}</span></td>
+      <td><span class="badge ${docTypeClass(d.doc_type)}">${escHtml(d.doc_type)}</span></td>
+      <td style="font-size:12px;color:#374151">${d.doc_no ? hl(d.doc_no,q) : '<span style="color:#9ca3af">—</span>'}</td>
+      <td class="date-col">${d.publish_date}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════════
+//  Detail Modal
+// ════════════════════════════════════════════════
+function openDetail(tab, idx) {
+  const d = tab === 'csrc' ? window._csrcFiltered[idx] : window._policyFiltered[idx];
+  if (!d) return;
+
+  let metaHtml = '';
+  if (tab === 'csrc') {
+    const typeBadge = d.type === '行政处罚' ? 'b-penalty' : d.type === '市场禁入' ? 'b-ban' : 'b-measure';
+    metaHtml = `
+      <div class="meta-item">🏛️ 来源：<strong>${escHtml(d.org)}</strong></div>
+      <div class="meta-item">📍 地区：<strong>${escHtml(d.region)}</strong></div>
+      <div class="meta-item">类型：<span class="badge ${typeBadge}">${escHtml(d.type)}</span></div>
+      <div class="meta-item">📅 日期：<strong>${d.publish_date}</strong></div>
+      ${d.penalty_no ? `<div class="meta-item">📄 文号：<strong>${escHtml(d.penalty_no)}</strong></div>` : ''}
+      ${d.subject ? `<div class="meta-item">👤 当事人：<strong>${escHtml(d.subject)}</strong></div>` : ''}
+    `;
+  } else {
+    metaHtml = `
+      <div class="meta-item">🏛️ 来源：<span class="badge b-${escHtml(d.source)}">${escHtml(d.source)}</span></div>
+      <div class="meta-item">📄 类型：<strong>${escHtml(d.doc_type)}</strong></div>
+      <div class="meta-item">📅 日期：<strong>${d.publish_date}</strong></div>
+      ${d.doc_no ? `<div class="meta-item">🔢 文号：<strong>${escHtml(d.doc_no)}</strong></div>` : ''}
+    `;
+  }
+
+  document.getElementById('modalInner').innerHTML = `
+    <h2>${escHtml(d.title)}</h2>
+    <div class="modal-meta">${metaHtml}</div>
+    <div class="content-block">${escHtml(d.content)}</div>
+    <div class="modal-footer">
+      <a class="btn-primary" href="${escHtml(d.url)}" target="_blank" rel="noopener">🔗 查看原文</a>
+      <button class="btn-secondary" onclick="closeModal()">关闭</button>
+    </div>
+  `;
+  document.getElementById('modalOverlay').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('modalOverlay')) return;
+  document.getElementById('modalOverlay').classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+});
+
+// ════════════════════════════════════════════════
+//  Init
+// ════════════════════════════════════════════════
+initPolicyPills();
+renderCSRC();
+renderPolicy();
+</script>
+</body>
+</html>
